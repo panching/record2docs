@@ -196,10 +196,14 @@ const SidePanel: React.FC = () => {
   // 開始錄製
   const handleStartRecording = async () => {
     try {
+      // 清空所有狀態，準備新的錄製
       setError(null);
       setDuration(0);
       setSegments([]);
       audioSegmentsRef.current = [];
+      setTranscriptionResult(null); // 清空舊的轉錄結果
+      setTranscriptionProgress(null); // 清空轉錄進度
+      setIsSaving(false); // 重置保存狀態
 
       console.log('SidePanel: 準備打開分頁選擇對話框...');
 
@@ -387,13 +391,18 @@ const SidePanel: React.FC = () => {
         totalDuration: segments.reduce((sum, seg) => sum + seg.duration, 0)
       });
 
-      if (response.success && response.result) {
+      console.log('收到 GENERATE_FINAL_SUMMARY 回應:', response);
+
+      if (response && response.success && response.result) {
+        console.log('設置轉錄結果:', response.result);
         setTranscriptionResult(response.result);
+        console.log('清除轉錄進度');
         setTranscriptionProgress(null);
+        console.log('設置 isSaving 為 false');
         setIsSaving(false);
         console.log('最終摘要生成完成');
       } else {
-        throw new Error(response.error || '生成摘要失敗');
+        throw new Error(response?.error || '生成摘要失敗');
       }
     } catch (error: any) {
       console.error('生成摘要失敗:', error);

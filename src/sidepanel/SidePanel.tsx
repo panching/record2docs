@@ -3,7 +3,7 @@ import { formatTimestamp, AudioRecorder } from '../services/audio';
 import { getSettings, saveSettings } from '../services/storage';
 import { whisperService } from '../services/whisper';
 import { toTraditionalChinese } from '../utils/opencc';
-import type { TranscriptionProgress, TranscriptionResult } from '../types';
+import type { TranscriptionProgress, TranscriptionResult, SlackSettings, TranslationSettings, Language } from '../types';
 
 interface AudioSegmentInfo {
   index: number;
@@ -36,6 +36,21 @@ const SidePanel: React.FC = () => {
   const [databases, setDatabases] = useState<Array<{id: string; title: string}>>([]);
   const [isLoadingDatabases, setIsLoadingDatabases] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState<{type: 'success' | 'error'; text: string} | null>(null);
+
+  // Slack 設定狀態
+  const [slackSettings, setSlackSettings] = useState<SlackSettings>({
+    enabled: false,
+    authMethod: 'webhook'
+  });
+  const [isTestingSlack, setIsTestingSlack] = useState(false);
+
+  // 翻譯設定狀態
+  const [translationSettings, setTranslationSettings] = useState<TranslationSettings>({
+    enabled: false,
+    sourceLanguage: 'zh-TW' as Language,
+    targetLanguage: 'en' as Language,
+    bilingualMode: false
+  });
 
   // 初始化：載入設定和監聽訊息
   useEffect(() => {
@@ -82,6 +97,8 @@ const SidePanel: React.FC = () => {
       if (settings.openaiApiKey) setOpenaiApiKey(settings.openaiApiKey);
       if (settings.notionApiKey) setNotionApiKey(settings.notionApiKey);
       if (settings.notionDatabaseId) setNotionDatabaseId(settings.notionDatabaseId);
+      if (settings.slack) setSlackSettings(settings.slack);
+      if (settings.translation) setTranslationSettings(settings.translation);
     } catch (error) {
       console.error('載入設定失敗:', error);
     }
@@ -130,6 +147,54 @@ const SidePanel: React.FC = () => {
       setNotionDatabaseId(databaseId);
       await saveSettings({ notionDatabaseId: databaseId });
       setSettingsMessage({ type: 'success', text: 'Notion Database 已儲存' });
+      setTimeout(() => setSettingsMessage(null), 3000);
+    } catch (error: any) {
+      setSettingsMessage({ type: 'error', text: error.message || '儲存失敗' });
+    }
+  };
+
+  // 儲存 Slack 設定
+  const saveSlackSettings = async () => {
+    try {
+      setSettingsMessage(null);
+      await saveSettings({ slack: slackSettings });
+      setSettingsMessage({ type: 'success', text: 'Slack 設定已儲存' });
+      setTimeout(() => setSettingsMessage(null), 3000);
+    } catch (error: any) {
+      setSettingsMessage({ type: 'error', text: error.message || '儲存失敗' });
+    }
+  };
+
+  // 測試 Slack 連接
+  const testSlackConnection = async () => {
+    try {
+      setIsTestingSlack(true);
+      setSettingsMessage(null);
+
+      // 透過 background 測試 Slack 連接（避免 CORS 問題）
+      const response = await chrome.runtime.sendMessage({
+        type: 'TEST_SLACK_CONNECTION',
+        payload: slackSettings
+      });
+
+      if (response.success) {
+        setSettingsMessage({ type: 'success', text: response.message });
+      } else {
+        setSettingsMessage({ type: 'error', text: response.message });
+      }
+    } catch (error: any) {
+      setSettingsMessage({ type: 'error', text: error.message || '測試連接失敗' });
+    } finally {
+      setIsTestingSlack(false);
+    }
+  };
+
+  // 儲存翻譯設定
+  const saveTranslationSettings = async () => {
+    try {
+      setSettingsMessage(null);
+      await saveSettings({ translation: translationSettings });
+      setSettingsMessage({ type: 'success', text: '翻譯設定已儲存' });
       setTimeout(() => setSettingsMessage(null), 3000);
     } catch (error: any) {
       setSettingsMessage({ type: 'error', text: error.message || '儲存失敗' });
@@ -445,6 +510,38 @@ const SidePanel: React.FC = () => {
     }
   };
 
+  // 發送到 Slack
+  const handleSendToSlack = async () => {
+    if (!transcriptionResult) {
+      alert('尚未完成轉錄');
+      return;
+    }
+
+    setIsSaving(true);
+    setError(null);
+
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: 'SEND_TO_SLACK',
+        payload: {
+          result: transcriptionResult,
+          title: `會議記錄 - ${new Date().toLocaleString('zh-TW')}`,
+        }
+      });
+
+      if (response.success) {
+        console.log('發送至 Slack 成功');
+      } else {
+        throw new Error(response.error || '發送失敗');
+      }
+    } catch (error: any) {
+      console.error('發送失敗:', error);
+      setError(error.message || '發送失敗');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div style={{
       display: 'flex',
@@ -634,25 +731,45 @@ const SidePanel: React.FC = () => {
                   </button>
                 )}
 
-                {/* 儲存至 Notion 按鈕 */}
+                {/* 儲存至 Notion 和發送到 Slack 按鈕 */}
                 {transcriptionResult && (
-                  <button
-                    onClick={handleSaveToNotion}
-                    disabled={isSaving}
-                    style={{
-                      width: '100%',
-                      padding: '12px',
-                      background: isSaving ? '#ccc' : '#34a853',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '6px',
-                      cursor: isSaving ? 'not-allowed' : 'pointer',
-                      fontSize: '14px',
-                      fontWeight: '500'
-                    }}
-                  >
-                    {isSaving ? '儲存中...' : '💾 儲存至 Notion'}
-                  </button>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <button
+                      onClick={handleSaveToNotion}
+                      disabled={isSaving}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        background: isSaving ? '#ccc' : '#34a853',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '6px',
+                        cursor: isSaving ? 'not-allowed' : 'pointer',
+                        fontSize: '14px',
+                        fontWeight: '500'
+                      }}
+                    >
+                      {isSaving ? '處理中...' : '💾 儲存至 Notion'}
+                    </button>
+
+                    <button
+                      onClick={handleSendToSlack}
+                      disabled={isSaving}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        background: isSaving ? '#ccc' : '#611f69',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '6px',
+                        cursor: isSaving ? 'not-allowed' : 'pointer',
+                        fontSize: '14px',
+                        fontWeight: '500'
+                      }}
+                    >
+                      {isSaving ? '處理中...' : '💬 發送至 Slack'}
+                    </button>
+                  </div>
                 )}
               </div>
             ) : (
@@ -801,8 +918,27 @@ const SidePanel: React.FC = () => {
                 </div>
                 <div style={{ fontSize: '13px', color: '#333' }}>
                   Whisper: ${transcriptionResult.cost.whisper.toFixed(4)} +
-                  GPT: ${transcriptionResult.cost.gpt.toFixed(4)} =
+                  GPT: ${transcriptionResult.cost.gpt.toFixed(4)}
+                  {transcriptionResult.cost.translation ? ` + 翻譯: $${transcriptionResult.cost.translation.toFixed(4)}` : ''} =
                   <strong> ${transcriptionResult.cost.total.toFixed(4)}</strong>
+                </div>
+              </div>
+            )}
+
+            {/* 語言資訊 */}
+            {transcriptionResult.sourceLanguage && transcriptionResult.targetLanguage && (
+              <div style={{
+                background: '#e8f5e9',
+                padding: '12px 15px',
+                borderRadius: '6px',
+                marginBottom: '15px',
+                border: '1px solid #a5d6a7'
+              }}>
+                <div style={{ fontSize: '12px', color: '#666', marginBottom: '5px' }}>
+                  🌐 語言設定
+                </div>
+                <div style={{ fontSize: '13px', color: '#333' }}>
+                  {transcriptionResult.sourceLanguage} → {transcriptionResult.targetLanguage}
                 </div>
               </div>
             )}
@@ -849,6 +985,17 @@ const SidePanel: React.FC = () => {
                 <p style={{ fontSize: '13px', color: '#333', lineHeight: '1.6', margin: 0, whiteSpace: 'pre-wrap' }}>
                   {transcriptionResult.summary.brief}
                 </p>
+                {transcriptionResult.summary.briefTranslated && (
+                  <>
+                    <div style={{ height: '1px', background: '#e0e0e0', margin: '12px 0' }} />
+                    <div style={{ fontSize: '11px', color: '#999', marginBottom: '6px' }}>
+                      🌐 翻譯版本
+                    </div>
+                    <p style={{ fontSize: '13px', color: '#555', lineHeight: '1.6', margin: 0, whiteSpace: 'pre-wrap' }}>
+                      {transcriptionResult.summary.briefTranslated}
+                    </p>
+                  </>
+                )}
               </div>
             )}
 
@@ -868,6 +1015,11 @@ const SidePanel: React.FC = () => {
                   {transcriptionResult.summary.keyPoints.map((point, index) => (
                     <li key={index} style={{ fontSize: '13px', color: '#333', lineHeight: '1.6', marginBottom: '8px' }}>
                       {point}
+                      {transcriptionResult.summary?.keyPointsTranslated && transcriptionResult.summary.keyPointsTranslated[index] && (
+                        <div style={{ fontSize: '12px', color: '#666', marginTop: '4px', fontStyle: 'italic' }}>
+                          🌐 {transcriptionResult.summary.keyPointsTranslated[index]}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -890,6 +1042,11 @@ const SidePanel: React.FC = () => {
                   {transcriptionResult.summary.actionItems.map((item, index) => (
                     <li key={index} style={{ fontSize: '13px', color: '#333', lineHeight: '1.6', marginBottom: '8px' }}>
                       {item}
+                      {transcriptionResult.summary?.actionItemsTranslated && transcriptionResult.summary.actionItemsTranslated[index] && (
+                        <div style={{ fontSize: '12px', color: '#666', marginTop: '4px', fontStyle: 'italic' }}>
+                          🌐 {transcriptionResult.summary.actionItemsTranslated[index]}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -917,6 +1074,25 @@ const SidePanel: React.FC = () => {
               }}>
                 {transcriptionResult.fullTranscript}
               </div>
+              {transcriptionResult.translatedTranscript && (
+                <>
+                  <div style={{ height: '1px', background: '#e0e0e0', margin: '12px 0' }} />
+                  <div style={{ fontSize: '11px', color: '#999', marginBottom: '6px' }}>
+                    🌐 翻譯版本
+                  </div>
+                  <div style={{
+                    fontSize: '12px',
+                    color: '#555',
+                    lineHeight: '1.8',
+                    maxHeight: '300px',
+                    overflowY: 'auto',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word'
+                  }}>
+                    {transcriptionResult.translatedTranscript}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -1108,7 +1284,8 @@ const SidePanel: React.FC = () => {
             background: 'white',
             padding: '20px',
             borderRadius: '8px',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
+            boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
+            marginBottom: '20px'
           }}>
             <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px' }}>
               📓 Notion 整合 (選填)
@@ -1180,6 +1357,320 @@ const SidePanel: React.FC = () => {
 
             <div style={{ fontSize: '12px', color: '#666', marginTop: '15px' }}>
               設定後可將會議記錄直接儲存至 Notion
+            </div>
+          </div>
+
+          {/* Slack Integration */}
+          <div style={{
+            background: 'white',
+            padding: '20px',
+            borderRadius: '8px',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
+            marginBottom: '20px'
+          }}>
+            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px' }}>
+              💬 Slack 整合 (選填)
+            </h3>
+
+            {/* 啟用 Slack */}
+            <div style={{ marginBottom: '15px' }}>
+              <label style={{
+                fontSize: '13px',
+                color: '#666',
+                display: 'flex',
+                alignItems: 'center',
+                cursor: 'pointer'
+              }}>
+                <input
+                  type="checkbox"
+                  checked={slackSettings.enabled}
+                  onChange={(e) => setSlackSettings({ ...slackSettings, enabled: e.target.checked })}
+                  style={{ marginRight: '8px' }}
+                />
+                啟用 Slack 通知
+              </label>
+            </div>
+
+            {slackSettings.enabled && (
+              <>
+                {/* 驗證方式 */}
+                <div style={{ marginBottom: '15px' }}>
+                  <label style={{ fontSize: '13px', color: '#666', display: 'block', marginBottom: '8px' }}>
+                    驗證方式
+                  </label>
+                  <select
+                    value={slackSettings.authMethod}
+                    onChange={(e) => setSlackSettings({
+                      ...slackSettings,
+                      authMethod: e.target.value as 'webhook' | 'bot'
+                    })}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      border: '1px solid #ddd',
+                      borderRadius: '6px',
+                      fontSize: '13px',
+                      boxSizing: 'border-box'
+                    }}
+                  >
+                    <option value="webhook">Webhook URL (推薦)</option>
+                    <option value="bot">Bot Token</option>
+                  </select>
+                </div>
+
+                {/* Webhook URL */}
+                {slackSettings.authMethod === 'webhook' && (
+                  <div style={{ marginBottom: '15px' }}>
+                    <label style={{ fontSize: '13px', color: '#666', display: 'block', marginBottom: '8px' }}>
+                      Webhook URL
+                    </label>
+                    <input
+                      type="password"
+                      value={slackSettings.webhookUrl || ''}
+                      onChange={(e) => setSlackSettings({
+                        ...slackSettings,
+                        webhookUrl: e.target.value
+                      })}
+                      placeholder="https://hooks.slack.com/services/..."
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        border: '1px solid #ddd',
+                        borderRadius: '6px',
+                        fontSize: '13px',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Bot Token */}
+                {slackSettings.authMethod === 'bot' && (
+                  <>
+                    <div style={{ marginBottom: '15px' }}>
+                      <label style={{ fontSize: '13px', color: '#666', display: 'block', marginBottom: '8px' }}>
+                        Bot Token
+                      </label>
+                      <input
+                        type="password"
+                        value={slackSettings.botToken || ''}
+                        onChange={(e) => setSlackSettings({
+                          ...slackSettings,
+                          botToken: e.target.value
+                        })}
+                        placeholder="xoxb-..."
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          border: '1px solid #ddd',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ marginBottom: '15px' }}>
+                      <label style={{ fontSize: '13px', color: '#666', display: 'block', marginBottom: '8px' }}>
+                        頻道 ID
+                      </label>
+                      <input
+                        type="text"
+                        value={slackSettings.channel || ''}
+                        onChange={(e) => setSlackSettings({
+                          ...slackSettings,
+                          channel: e.target.value
+                        })}
+                        placeholder="C1234567890"
+                        style={{
+                          width: '100%',
+                          padding: '12px',
+                          border: '1px solid #ddd',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    </div>
+                  </>
+                )}
+
+                {/* 按鈕區 */}
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    onClick={saveSlackSettings}
+                    style={{
+                      flex: 1,
+                      padding: '12px',
+                      background: '#4285f4',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      fontSize: '14px',
+                      fontWeight: '500'
+                    }}
+                  >
+                    💾 儲存設定
+                  </button>
+                  <button
+                    onClick={testSlackConnection}
+                    disabled={isTestingSlack}
+                    style={{
+                      flex: 1,
+                      padding: '12px',
+                      background: isTestingSlack ? '#ccc' : '#34a853',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '6px',
+                      cursor: isTestingSlack ? 'not-allowed' : 'pointer',
+                      fontSize: '14px',
+                      fontWeight: '500'
+                    }}
+                  >
+                    {isTestingSlack ? '測試中...' : '🧪 測試連接'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            <div style={{ fontSize: '12px', color: '#666', marginTop: '15px' }}>
+              轉錄完成後可自動發送結果到 Slack 頻道
+            </div>
+          </div>
+
+          {/* Translation Settings */}
+          <div style={{
+            background: 'white',
+            padding: '20px',
+            borderRadius: '8px',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
+          }}>
+            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px' }}>
+              🌐 翻譯設定 (選填)
+            </h3>
+
+            {/* 啟用翻譯 */}
+            <div style={{ marginBottom: '15px' }}>
+              <label style={{
+                fontSize: '13px',
+                color: '#666',
+                display: 'flex',
+                alignItems: 'center',
+                cursor: 'pointer'
+              }}>
+                <input
+                  type="checkbox"
+                  checked={translationSettings.enabled}
+                  onChange={(e) => setTranslationSettings({
+                    ...translationSettings,
+                    enabled: e.target.checked
+                  })}
+                  style={{ marginRight: '8px' }}
+                />
+                啟用翻譯功能
+              </label>
+            </div>
+
+            {translationSettings.enabled && (
+              <>
+                {/* 原始語言 */}
+                <div style={{ marginBottom: '15px' }}>
+                  <label style={{ fontSize: '13px', color: '#666', display: 'block', marginBottom: '8px' }}>
+                    原始語言
+                  </label>
+                  <select
+                    value={translationSettings.sourceLanguage}
+                    onChange={(e) => setTranslationSettings({
+                      ...translationSettings,
+                      sourceLanguage: e.target.value as Language
+                    })}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      border: '1px solid #ddd',
+                      borderRadius: '6px',
+                      fontSize: '13px',
+                      boxSizing: 'border-box'
+                    }}
+                  >
+                    <option value="zh-TW">繁體中文</option>
+                    <option value="en">English</option>
+                    <option value="ja">日本語</option>
+                    <option value="ko">한국어</option>
+                  </select>
+                </div>
+
+                {/* 目標語言 */}
+                <div style={{ marginBottom: '15px' }}>
+                  <label style={{ fontSize: '13px', color: '#666', display: 'block', marginBottom: '8px' }}>
+                    目標語言
+                  </label>
+                  <select
+                    value={translationSettings.targetLanguage}
+                    onChange={(e) => setTranslationSettings({
+                      ...translationSettings,
+                      targetLanguage: e.target.value as Language
+                    })}
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      border: '1px solid #ddd',
+                      borderRadius: '6px',
+                      fontSize: '13px',
+                      boxSizing: 'border-box'
+                    }}
+                  >
+                    <option value="zh-TW">繁體中文</option>
+                    <option value="en">English</option>
+                    <option value="ja">日本語</option>
+                    <option value="ko">한국어</option>
+                  </select>
+                </div>
+
+                {/* 雙語模式 */}
+                <div style={{ marginBottom: '15px' }}>
+                  <label style={{
+                    fontSize: '13px',
+                    color: '#666',
+                    display: 'flex',
+                    alignItems: 'center',
+                    cursor: 'pointer'
+                  }}>
+                    <input
+                      type="checkbox"
+                      checked={translationSettings.bilingualMode}
+                      onChange={(e) => setTranslationSettings({
+                        ...translationSettings,
+                        bilingualMode: e.target.checked
+                      })}
+                      style={{ marginRight: '8px' }}
+                    />
+                    雙語模式（同時顯示原文和翻譯）
+                  </label>
+                </div>
+
+                <button
+                  onClick={saveTranslationSettings}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    background: '#4285f4',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    fontWeight: '500'
+                  }}
+                >
+                  💾 儲存設定
+                </button>
+              </>
+            )}
+
+            <div style={{ fontSize: '12px', color: '#666', marginTop: '15px' }}>
+              將轉錄結果翻譯成指定語言，支援雙語對照
             </div>
           </div>
 

@@ -2,6 +2,8 @@
 import { whisperService } from '../services/whisper';
 import { gptService } from '../services/gpt';
 import { notionService } from '../services/notion';
+import { slackService } from '../services/slack';
+import { translationService } from '../services/translation';
 import { toTraditionalChinese } from '../utils/opencc';
 import { getSettings } from '../services/storage';
 import type { TranscriptionResult, TranscriptionProgress, NotionPageParams } from '../types';
@@ -46,6 +48,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
         case 'SAVE_TO_NOTION':
           await handleSaveToNotion(message.payload);
+          sendResponse({ success: true });
+          break;
+
+        case 'TEST_SLACK_CONNECTION':
+          const testResult = await handleTestSlackConnection(message.payload);
+          sendResponse(testResult);
+          break;
+
+        case 'SEND_TO_SLACK':
+          await handleSendToSlack(message.payload);
           sendResponse({ success: true });
           break;
 
@@ -134,18 +146,68 @@ async function handleGenerateFinalSummary(fullTranscript: string, totalDuration:
 
     // 計算成本
     const whisperCost = whisperService.estimateCost(totalDuration);
-    const gptCost = gptService.estimateCost(fullTranscript.length);
+    let gptCost = gptService.estimateCost(fullTranscript.length);
+    let translationCost = 0;
+
+    // 翻譯處理（如果啟用）
+    let translatedTranscript: string | undefined;
+    let briefTranslated: string | undefined;
+    let keyPointsTranslated: string[] | undefined;
+    let actionItemsTranslated: string[] | undefined;
+
+    if (settings.translation?.enabled) {
+      const { sourceLanguage, targetLanguage } = settings.translation;
+
+      if (sourceLanguage !== targetLanguage) {
+        console.log(`開始翻譯：${sourceLanguage} -> ${targetLanguage}`);
+
+        // 初始化翻譯服務
+        translationService.initialize(settings.openaiApiKey);
+
+        // 翻譯轉錄結果
+        const translationResult = await translationService.translateTranscription(
+          fullTranscript,
+          {
+            brief: summary.brief,
+            keyPoints: summary.keyPoints,
+            actionItems: summary.actionItems
+          },
+          sourceLanguage,
+          targetLanguage
+        );
+
+        translatedTranscript = translationResult.translatedTranscript;
+        briefTranslated = translationResult.briefTranslated;
+        keyPointsTranslated = translationResult.keyPointsTranslated;
+        actionItemsTranslated = translationResult.actionItemsTranslated;
+
+        // 計算翻譯成本
+        translationCost = translationService.estimateCost(fullTranscript.length + summary.brief.length);
+
+        console.log('翻譯完成');
+        translationService.cleanup();
+      }
+    }
 
     // 建立轉錄結果
     const result: TranscriptionResult = {
       fullTranscript,
+      translatedTranscript,
       segments: [],
-      summary,
+      summary: {
+        ...summary,
+        briefTranslated,
+        keyPointsTranslated,
+        actionItemsTranslated
+      },
       duration: totalDuration,
+      sourceLanguage: settings.translation?.sourceLanguage,
+      targetLanguage: settings.translation?.targetLanguage,
       cost: {
         whisper: whisperCost,
         gpt: gptCost,
-        total: whisperCost + gptCost
+        translation: translationCost,
+        total: whisperCost + gptCost + translationCost
       }
     };
 
@@ -171,6 +233,75 @@ async function handleGetNotionDatabases(apiKey: string): Promise<any[]> {
     return databases;
   } catch (error: any) {
     console.error('獲取 Notion Databases 失敗:', error);
+    throw error;
+  }
+}
+
+/**
+ * 處理測試 Slack 連接
+ */
+async function handleTestSlackConnection(slackSettings: any): Promise<{ success: boolean; message: string }> {
+  try {
+    console.log('測試 Slack 連接...');
+    slackService.initialize(slackSettings);
+    const result = await slackService.testConnection();
+    return result;
+  } catch (error: any) {
+    console.error('測試 Slack 連接失敗:', error);
+    return {
+      success: false,
+      message: error.message || '測試連接失敗'
+    };
+  }
+}
+
+/**
+ * 處理發送到 Slack
+ */
+async function handleSendToSlack(data: any): Promise<void> {
+  try {
+    console.log('開始發送到 Slack:', data);
+
+    // 獲取設定
+    const settings = await getSettings();
+
+    if (!settings.slack?.enabled) {
+      throw new Error('Slack 功能未啟用');
+    }
+
+    // 初始化 Slack 服務
+    slackService.initialize(settings.slack);
+
+    // 從 payload 中提取資料
+    const result: TranscriptionResult = data.result;
+    const meetingTitle = data.title || `會議記錄 - ${new Date().toLocaleString('zh-TW')}`;
+
+    // 發送到 Slack
+    await slackService.sendTranscriptionResult(result, {
+      title: meetingTitle,
+      videoInfo: data.videoInfo
+    });
+
+    // 發送成功通知
+    chrome.notifications.create({
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('icons/icon-48.png'),
+      title: 'Record2Docs',
+      message: '會議記錄已成功發送至 Slack！'
+    });
+
+    console.log('Slack 訊息已發送');
+  } catch (error: any) {
+    console.error('發送到 Slack 失敗:', error);
+
+    // 發送錯誤通知
+    chrome.notifications.create({
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('icons/icon-48.png'),
+      title: 'Record2Docs - 錯誤',
+      message: `發送失敗：${error.message}`
+    });
+
     throw error;
   }
 }
@@ -261,18 +392,77 @@ async function handleStartTranscriptionWithAudio(audioData: Array<{ data: ArrayB
 
     // 計算成本
     const whisperCost = whisperService.estimateCost(totalDuration);
-    const gptCost = gptService.estimateCost(fullTranscript.length);
+    let gptCost = gptService.estimateCost(fullTranscript.length);
+    let translationCost = 0;
+
+    // 翻譯處理（如果啟用）
+    let translatedTranscript: string | undefined;
+    let briefTranslated: string | undefined;
+    let keyPointsTranslated: string[] | undefined;
+    let actionItemsTranslated: string[] | undefined;
+
+    if (settings.translation?.enabled) {
+      const { sourceLanguage, targetLanguage } = settings.translation;
+
+      if (sourceLanguage !== targetLanguage) {
+        console.log(`開始翻譯：${sourceLanguage} -> ${targetLanguage}`);
+
+        // 通知進度：正在翻譯
+        notifyTranscriptionProgress({
+          stage: 'summarizing',
+          current: audioData.length,
+          total: audioData.length,
+          percentage: 90,
+          message: '正在翻譯內容...'
+        });
+
+        // 初始化翻譯服務
+        translationService.initialize(settings.openaiApiKey);
+
+        // 翻譯轉錄結果
+        const translationResult = await translationService.translateTranscription(
+          fullTranscript,
+          {
+            brief: summary.brief,
+            keyPoints: summary.keyPoints,
+            actionItems: summary.actionItems
+          },
+          sourceLanguage,
+          targetLanguage
+        );
+
+        translatedTranscript = translationResult.translatedTranscript;
+        briefTranslated = translationResult.briefTranslated;
+        keyPointsTranslated = translationResult.keyPointsTranslated;
+        actionItemsTranslated = translationResult.actionItemsTranslated;
+
+        // 計算翻譯成本
+        translationCost = translationService.estimateCost(fullTranscript.length + summary.brief.length);
+
+        console.log('翻譯完成');
+        translationService.cleanup();
+      }
+    }
 
     // 建立轉錄結果
     const result: TranscriptionResult = {
       fullTranscript,
+      translatedTranscript,
       segments: [], // TODO: 如果需要分段逐字稿，可以在這裡處理
-      summary,
+      summary: {
+        ...summary,
+        briefTranslated,
+        keyPointsTranslated,
+        actionItemsTranslated
+      },
       duration: totalDuration,
+      sourceLanguage: settings.translation?.sourceLanguage,
+      targetLanguage: settings.translation?.targetLanguage,
       cost: {
         whisper: whisperCost,
         gpt: gptCost,
-        total: whisperCost + gptCost
+        translation: translationCost,
+        total: whisperCost + gptCost + translationCost
       }
     };
 
@@ -293,6 +483,21 @@ async function handleStartTranscriptionWithAudio(audioData: Array<{ data: ArrayB
 
     console.log('轉錄流程完成');
     console.log('成本估算:', result.cost);
+
+    // 發送 Slack 通知（如果已啟用）
+    try {
+      if (settings.slack?.enabled) {
+        console.log('發送 Slack 通知...');
+        slackService.initialize(settings.slack);
+        await slackService.sendTranscriptionResult(result, {
+          title: `會議記錄 - ${new Date().toLocaleString('zh-TW')}`
+        });
+        console.log('Slack 通知已發送');
+      }
+    } catch (error: any) {
+      console.error('發送 Slack 通知失敗:', error);
+      // 不影響主流程，僅記錄錯誤
+    }
   } catch (error: any) {
     console.error('轉錄失敗:', error);
 

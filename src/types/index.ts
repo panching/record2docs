@@ -1,8 +1,34 @@
+// 支援的語言類型
+export type Language = 'en' | 'zh-TW' | 'ja' | 'ko';
+
+// 翻譯設定
+export interface TranslationSettings {
+  enabled: boolean;              // 是否啟用翻譯
+  sourceLanguage: Language;      // 原始語言
+  targetLanguage: Language;      // 目標語言
+  bilingualMode: boolean;        // 雙語模式（同時顯示原文和翻譯）
+}
+
+// Slack 設定
+export interface SlackSettings {
+  enabled: boolean;              // 是否啟用 Slack
+  webhookUrl?: string;           // Webhook URL
+  botToken?: string;             // Bot Token
+  channel?: string;              // 頻道 ID（使用 Bot Token 時需要）
+  authMethod: 'webhook' | 'bot'; // 驗證方式
+}
+
 // 儲存設定類型
 export interface Settings {
   openaiApiKey: string;
   notionApiKey: string;
   notionDatabaseId?: string;
+
+  // Slack 設定
+  slack?: SlackSettings;
+
+  // 翻譯設定
+  translation?: TranslationSettings;
 }
 
 // 轉錄狀態類型
@@ -65,17 +91,30 @@ export interface TranscriptionProgress {
 // 轉錄結果
 export interface TranscriptionResult {
   fullTranscript: string; // 完整逐字稿
+  translatedTranscript?: string; // 翻譯後逐字稿（如啟用翻譯）
   segments: TranscriptSegment[]; // 分段逐字稿
+  translatedSegments?: TranscriptSegment[]; // 翻譯後分段
   summary?: {
-    outline?: OutlineItem[]; // 會議大綱（新增）
+    outline?: OutlineItem[]; // 會議大綱
     brief: string; // 簡短摘要
     keyPoints: string[]; // 關鍵重點
     actionItems?: string[]; // 行動項目
+
+    // 翻譯版本
+    briefTranslated?: string;
+    keyPointsTranslated?: string[];
+    actionItemsTranslated?: string[];
   };
   duration: number; // 總時長（毫秒）
+
+  // 語言資訊
+  sourceLanguage?: Language;
+  targetLanguage?: Language;
+
   cost?: {
     whisper: number; // Whisper API 成本
     gpt: number; // GPT API 成本
+    translation?: number; // 翻譯成本
     total: number; // 總成本
   };
 }
@@ -90,6 +129,8 @@ export interface ChromeMessage {
     | 'GET_RECORDING_STATE'
     | 'START_TRANSCRIPTION' // 新增：開始轉錄
     | 'GET_TRANSCRIPT'
-    | 'SAVE_TO_NOTION';
+    | 'SAVE_TO_NOTION'
+    | 'SEND_TO_SLACK' // 新增：發送到 Slack
+    | 'TEST_SLACK_CONNECTION'; // 新增：測試 Slack 連接
   payload?: any;
 }

@@ -554,15 +554,6 @@ const SidePanel: React.FC = () => {
         background: 'white',
         borderBottom: '1px solid #e0e0e0'
       }}>
-        <div style={{
-          padding: '15px 20px',
-          borderBottom: '1px solid #f0f0f0'
-        }}>
-          <h2 style={{ margin: 0, fontSize: '16px', color: '#333' }}>
-            Record2Docs
-          </h2>
-        </div>
-
         {/* Tab Navigation */}
         <div style={{
           display: 'flex',

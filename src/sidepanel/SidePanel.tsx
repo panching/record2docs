@@ -1,4 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import {
+  Mic, Settings, Lightbulb, AlertTriangle, FileText, Save, MessageSquare,
+  Pause, Play, Square, Key, Book, Languages, RefreshCw, DollarSign,
+  List, CheckSquare, FlaskConical, Clock
+} from 'lucide-react';
 import { formatTimestamp, AudioRecorder } from '../services/audio';
 import { getSettings, saveSettings } from '../services/storage';
 import { whisperService } from '../services/whisper';
@@ -571,10 +576,15 @@ const SidePanel: React.FC = () => {
               cursor: 'pointer',
               fontSize: '14px',
               fontWeight: currentTab === 'recording' ? '600' : '400',
-              transition: 'all 0.2s'
+              transition: 'all 0.2s',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px'
             }}
           >
-            🎙️ 錄製
+            <Mic size={16} />
+            錄製
           </button>
           <button
             onClick={() => setCurrentTab('settings')}
@@ -588,10 +598,15 @@ const SidePanel: React.FC = () => {
               cursor: 'pointer',
               fontSize: '14px',
               fontWeight: currentTab === 'settings' ? '600' : '400',
-              transition: 'all 0.2s'
+              transition: 'all 0.2s',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px'
             }}
           >
-            ⚙️ 設定
+            <Settings size={16} />
+            設定
           </button>
         </div>
 
@@ -649,11 +664,12 @@ const SidePanel: React.FC = () => {
               background: '#fff3cd',
               borderBottom: '1px solid #ffc107'
             }}>
-              <div style={{ fontSize: '13px', color: '#856404', marginBottom: '5px' }}>
-                ⚠️ 尚未設定 OpenAI API Key
+              <div style={{ fontSize: '13px', color: '#856404', marginBottom: '5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <AlertTriangle size={16} />
+                尚未設定 OpenAI API Key
               </div>
               <div style={{ fontSize: '12px', color: '#856404' }}>
-                請先到「⚙️ 設定」頁面設定 API Key
+                請先到設定頁面設定 API Key
               </div>
             </div>
           )}
@@ -664,8 +680,9 @@ const SidePanel: React.FC = () => {
               background: '#e3f2fd',
               borderBottom: '1px solid #90caf9'
             }}>
-              <div style={{ fontSize: '13px', color: '#1976d2', marginBottom: '5px' }}>
-                💡 點擊「開始記錄」後會彈出分頁選擇對話框
+              <div style={{ fontSize: '13px', color: '#1976d2', marginBottom: '5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Lightbulb size={16} />
+                點擊「開始記錄」後會彈出分頁選擇對話框
               </div>
               <div style={{ fontSize: '12px', color: '#1565c0' }}>
                 請選擇要錄製的 Google Meet 會議或 YouTube 影片分頁，並勾選「分享音訊」
@@ -695,10 +712,15 @@ const SidePanel: React.FC = () => {
                     cursor: openaiApiKey ? 'pointer' : 'not-allowed',
                     fontSize: '15px',
                     fontWeight: '600',
-                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px'
                   }}
                 >
-                  🎙️ 開始記錄
+                  <Mic size={18} />
+                  開始記錄
                 </button>
 
                 {/* 停止後的轉錄按鈕 */}
@@ -715,10 +737,21 @@ const SidePanel: React.FC = () => {
                       borderRadius: '6px',
                       cursor: isSaving ? 'not-allowed' : 'pointer',
                       fontSize: '14px',
-                      fontWeight: '500'
+                      fontWeight: '500',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px'
                     }}
                   >
-                    {isSaving ? '處理中...' : '📝 開始轉錄'}
+                    {isSaving ? (
+                      <>處理中...</>
+                    ) : (
+                      <>
+                        <FileText size={16} />
+                        開始轉錄
+                      </>
+                    )}
                   </button>
                 )}
 
@@ -737,10 +770,21 @@ const SidePanel: React.FC = () => {
                         borderRadius: '6px',
                         cursor: isSaving ? 'not-allowed' : 'pointer',
                         fontSize: '14px',
-                        fontWeight: '500'
+                        fontWeight: '500',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px'
                       }}
                     >
-                      {isSaving ? '處理中...' : '💾 儲存至 Notion'}
+                      {isSaving ? (
+                        <>處理中...</>
+                      ) : (
+                        <>
+                          <Save size={16} />
+                          儲存至 Notion
+                        </>
+                      )}
                     </button>
 
                     <button
@@ -755,10 +799,21 @@ const SidePanel: React.FC = () => {
                         borderRadius: '6px',
                         cursor: isSaving ? 'not-allowed' : 'pointer',
                         fontSize: '14px',
-                        fontWeight: '500'
+                        fontWeight: '500',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px'
                       }}
                     >
-                      {isSaving ? '處理中...' : '💬 發送至 Slack'}
+                      {isSaving ? (
+                        <>處理中...</>
+                      ) : (
+                        <>
+                          <MessageSquare size={16} />
+                          發送至 Slack
+                        </>
+                      )}
                     </button>
                   </div>
                 )}
@@ -778,10 +833,15 @@ const SidePanel: React.FC = () => {
                         borderRadius: '6px',
                         cursor: 'pointer',
                         fontSize: '14px',
-                        fontWeight: '500'
+                        fontWeight: '500',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px'
                       }}
                     >
-                      ⏸️ 暫停
+                      <Pause size={16} />
+                      暫停
                     </button>
                   ) : (
                     <button
@@ -795,10 +855,15 @@ const SidePanel: React.FC = () => {
                         borderRadius: '6px',
                         cursor: 'pointer',
                         fontSize: '14px',
-                        fontWeight: '500'
+                        fontWeight: '500',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px'
                       }}
                     >
-                      ▶️ 繼續
+                      <Play size={16} />
+                      繼續
                     </button>
                   )}
 
@@ -813,10 +878,15 @@ const SidePanel: React.FC = () => {
                       borderRadius: '6px',
                       cursor: 'pointer',
                       fontSize: '14px',
-                      fontWeight: '500'
+                      fontWeight: '500',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px'
                     }}
                   >
-                    ⏹️ 停止
+                    <Square size={16} />
+                    停止
                   </button>
                 </div>
               </div>
@@ -829,9 +899,13 @@ const SidePanel: React.FC = () => {
               background: '#fff3cd',
               borderBottom: '1px solid #ffc107',
               fontSize: '13px',
-              color: '#856404'
+              color: '#856404',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
             }}>
-              ⚠️ {error}
+              <AlertTriangle size={16} />
+              {error}
             </div>
           )}
 
@@ -904,8 +978,9 @@ const SidePanel: React.FC = () => {
                 marginBottom: '15px',
                 border: '1px solid #b3d9ff'
               }}>
-                <div style={{ fontSize: '12px', color: '#666', marginBottom: '5px' }}>
-                  💰 預估成本
+                <div style={{ fontSize: '12px', color: '#666', marginBottom: '5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <DollarSign size={14} />
+                  預估成本
                 </div>
                 <div style={{ fontSize: '13px', color: '#333' }}>
                   Whisper: ${transcriptionResult.cost.whisper.toFixed(4)} +
@@ -925,8 +1000,9 @@ const SidePanel: React.FC = () => {
                 marginBottom: '15px',
                 border: '1px solid #a5d6a7'
               }}>
-                <div style={{ fontSize: '12px', color: '#666', marginBottom: '5px' }}>
-                  🌐 語言設定
+                <div style={{ fontSize: '12px', color: '#666', marginBottom: '5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Languages size={14} />
+                  語言設定
                 </div>
                 <div style={{ fontSize: '13px', color: '#333' }}>
                   {transcriptionResult.sourceLanguage} → {transcriptionResult.targetLanguage}
@@ -943,8 +1019,9 @@ const SidePanel: React.FC = () => {
                 boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                 marginBottom: '15px'
               }}>
-                <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0 }}>
-                  📋 會議大綱
+                <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <List size={14} />
+                  會議大綱
                 </h4>
                 <ol style={{ margin: 0, paddingLeft: '20px' }}>
                   {transcriptionResult.summary.outline.map((item, index) => (
@@ -970,8 +1047,9 @@ const SidePanel: React.FC = () => {
                 boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                 marginBottom: '15px'
               }}>
-                <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0 }}>
-                  📝 會議摘要
+                <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <FileText size={14} />
+                  會議摘要
                 </h4>
                 <p style={{ fontSize: '13px', color: '#333', lineHeight: '1.6', margin: 0, whiteSpace: 'pre-wrap' }}>
                   {transcriptionResult.summary.brief}
@@ -979,8 +1057,9 @@ const SidePanel: React.FC = () => {
                 {transcriptionResult.summary.briefTranslated && (
                   <>
                     <div style={{ height: '1px', background: '#e0e0e0', margin: '12px 0' }} />
-                    <div style={{ fontSize: '11px', color: '#999', marginBottom: '6px' }}>
-                      🌐 翻譯版本
+                    <div style={{ fontSize: '11px', color: '#999', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Languages size={12} />
+                      翻譯版本
                     </div>
                     <p style={{ fontSize: '13px', color: '#555', lineHeight: '1.6', margin: 0, whiteSpace: 'pre-wrap' }}>
                       {transcriptionResult.summary.briefTranslated}
@@ -999,16 +1078,18 @@ const SidePanel: React.FC = () => {
                 boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                 marginBottom: '15px'
               }}>
-                <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0 }}>
-                  🔑 關鍵重點
+                <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Key size={14} />
+                  關鍵重點
                 </h4>
                 <ul style={{ margin: 0, paddingLeft: '20px' }}>
                   {transcriptionResult.summary.keyPoints.map((point, index) => (
                     <li key={index} style={{ fontSize: '13px', color: '#333', lineHeight: '1.6', marginBottom: '8px' }}>
                       {point}
                       {transcriptionResult.summary?.keyPointsTranslated && transcriptionResult.summary.keyPointsTranslated[index] && (
-                        <div style={{ fontSize: '12px', color: '#666', marginTop: '4px', fontStyle: 'italic' }}>
-                          🌐 {transcriptionResult.summary.keyPointsTranslated[index]}
+                        <div style={{ fontSize: '12px', color: '#666', marginTop: '4px', fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <Languages size={12} />
+                          {transcriptionResult.summary.keyPointsTranslated[index]}
                         </div>
                       )}
                     </li>
@@ -1026,16 +1107,18 @@ const SidePanel: React.FC = () => {
                 boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                 marginBottom: '15px'
               }}>
-                <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0 }}>
-                  ✅ 行動項目
+                <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <CheckSquare size={14} />
+                  行動項目
                 </h4>
                 <ul style={{ margin: 0, paddingLeft: '20px' }}>
                   {transcriptionResult.summary.actionItems.map((item, index) => (
                     <li key={index} style={{ fontSize: '13px', color: '#333', lineHeight: '1.6', marginBottom: '8px' }}>
                       {item}
                       {transcriptionResult.summary?.actionItemsTranslated && transcriptionResult.summary.actionItemsTranslated[index] && (
-                        <div style={{ fontSize: '12px', color: '#666', marginTop: '4px', fontStyle: 'italic' }}>
-                          🌐 {transcriptionResult.summary.actionItemsTranslated[index]}
+                        <div style={{ fontSize: '12px', color: '#666', marginTop: '4px', fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <Languages size={12} />
+                          {transcriptionResult.summary.actionItemsTranslated[index]}
                         </div>
                       )}
                     </li>
@@ -1051,8 +1134,9 @@ const SidePanel: React.FC = () => {
               borderRadius: '8px',
               boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
             }}>
-              <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0 }}>
-                📝 完整逐字稿
+              <h4 style={{ fontSize: '13px', color: '#666', marginBottom: '10px', marginTop: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <FileText size={14} />
+                完整逐字稿
               </h4>
               <div style={{
                 fontSize: '12px',
@@ -1068,8 +1152,9 @@ const SidePanel: React.FC = () => {
               {transcriptionResult.translatedTranscript && (
                 <>
                   <div style={{ height: '1px', background: '#e0e0e0', margin: '12px 0' }} />
-                  <div style={{ fontSize: '11px', color: '#999', marginBottom: '6px' }}>
-                    🌐 翻譯版本
+                  <div style={{ fontSize: '11px', color: '#999', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Languages size={12} />
+                    翻譯版本
                   </div>
                   <div style={{
                     fontSize: '12px',
@@ -1133,9 +1218,10 @@ const SidePanel: React.FC = () => {
                         paddingBottom: '10px',
                         borderBottom: '1px solid #f0f0f0'
                       }}>
-                        <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <FileText size={14} />
                           <span style={{ fontSize: '13px', fontWeight: '600', color: '#333' }}>
-                            📝 分段 {segment.index + 1}
+                            分段 {segment.index + 1}
                           </span>
                           <span style={{ fontSize: '11px', color: '#999', marginLeft: '10px' }}>
                             {formatTimestamp(segment.duration)}
@@ -1159,7 +1245,7 @@ const SidePanel: React.FC = () => {
                           alignItems: 'center',
                           gap: '8px'
                         }}>
-                          <span>⏳</span>
+                          <Clock size={14} className="animate-spin" />
                           <span>轉錄中...</span>
                         </div>
                       )}
@@ -1172,9 +1258,13 @@ const SidePanel: React.FC = () => {
                           borderRadius: '4px',
                           fontSize: '12px',
                           color: '#856404',
-                          marginBottom: '10px'
+                          marginBottom: '10px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px'
                         }}>
-                          ⚠️ 轉錄失敗: {segment.transcriptionError}
+                          <AlertTriangle size={14} />
+                          轉錄失敗: {segment.transcriptionError}
                         </div>
                       )}
 
@@ -1185,9 +1275,13 @@ const SidePanel: React.FC = () => {
                             fontSize: '12px',
                             color: '#34a853',
                             marginBottom: '8px',
-                            fontWeight: '500'
+                            fontWeight: '500',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px'
                           }}>
-                            ✅ 轉錄完成
+                            <CheckSquare size={14} />
+                            轉錄完成
                           </div>
                           <div style={{
                             fontSize: '13px',
@@ -1231,8 +1325,9 @@ const SidePanel: React.FC = () => {
             boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
             marginBottom: '20px'
           }}>
-            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px' }}>
-              🔑 OpenAI API Key
+            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Key size={16} />
+              OpenAI API Key
             </h3>
             <input
               type="password"
@@ -1260,10 +1355,15 @@ const SidePanel: React.FC = () => {
                 borderRadius: '6px',
                 cursor: 'pointer',
                 fontSize: '14px',
-                fontWeight: '500'
+                fontWeight: '500',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px'
               }}
             >
-              💾 儲存 API Key
+              <Save size={16} />
+              儲存 API Key
             </button>
             <div style={{ fontSize: '12px', color: '#666', marginTop: '10px' }}>
               用於 Whisper 轉錄和 GPT 摘要生成
@@ -1278,8 +1378,9 @@ const SidePanel: React.FC = () => {
             boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
             marginBottom: '20px'
           }}>
-            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px' }}>
-              📓 Notion 整合 (選填)
+            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Book size={16} />
+              Notion 整合 (選填)
             </h3>
 
             <div style={{ marginBottom: '15px' }}>
@@ -1318,7 +1419,12 @@ const SidePanel: React.FC = () => {
                 marginBottom: '15px'
               }}
             >
-              {isLoadingDatabases ? '載入中...' : '🔄 載入 Databases'}
+              {isLoadingDatabases ? '載入中...' : (
+                <>
+                  <RefreshCw size={14} style={{ marginRight: '6px' }} />
+                  載入 Databases
+                </>
+              )}
             </button>
 
             {databases.length > 0 && (
@@ -1359,8 +1465,9 @@ const SidePanel: React.FC = () => {
             boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
             marginBottom: '20px'
           }}>
-            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px' }}>
-              💬 Slack 整合 (選填)
+            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <MessageSquare size={16} />
+              Slack 整合 (選填)
             </h3>
 
             {/* 啟用 Slack */}
@@ -1499,10 +1606,15 @@ const SidePanel: React.FC = () => {
                       borderRadius: '6px',
                       cursor: 'pointer',
                       fontSize: '14px',
-                      fontWeight: '500'
+                      fontWeight: '500',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px'
                     }}
                   >
-                    💾 儲存設定
+                    <Save size={16} />
+                    儲存設定
                   </button>
                   <button
                     onClick={testSlackConnection}
@@ -1519,7 +1631,12 @@ const SidePanel: React.FC = () => {
                       fontWeight: '500'
                     }}
                   >
-                    {isTestingSlack ? '測試中...' : '🧪 測試連接'}
+                    {isTestingSlack ? '測試中...' : (
+                      <>
+                        <FlaskConical size={14} style={{ marginRight: '6px' }} />
+                        測試連接
+                      </>
+                    )}
                   </button>
                 </div>
               </>
@@ -1537,8 +1654,9 @@ const SidePanel: React.FC = () => {
             borderRadius: '8px',
             boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
           }}>
-            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px' }}>
-              🌐 翻譯設定 (選填)
+            <h3 style={{ fontSize: '14px', color: '#333', marginTop: 0, marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Languages size={16} />
+              翻譯設定 (選填)
             </h3>
 
             {/* 啟用翻譯 */}
@@ -1652,10 +1770,15 @@ const SidePanel: React.FC = () => {
                     borderRadius: '6px',
                     cursor: 'pointer',
                     fontSize: '14px',
-                    fontWeight: '500'
+                    fontWeight: '500',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px'
                   }}
                 >
-                  💾 儲存設定
+                  <Save size={16} />
+                  儲存設定
                 </button>
               </>
             )}
@@ -1674,9 +1797,13 @@ const SidePanel: React.FC = () => {
               color: settingsMessage.type === 'success' ? '#155724' : '#721c24',
               border: `1px solid ${settingsMessage.type === 'success' ? '#c3e6cb' : '#f5c6cb'}`,
               borderRadius: '6px',
-              fontSize: '13px'
+              fontSize: '13px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
             }}>
-              {settingsMessage.type === 'success' ? '✅' : '❌'} {settingsMessage.text}
+              {settingsMessage.type === 'success' ? <CheckSquare size={14} /> : <AlertTriangle size={14} />}
+              {settingsMessage.text}
             </div>
           )}
         </div>

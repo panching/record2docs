@@ -685,7 +685,59 @@ const SidePanel: React.FC = () => {
                 點擊「開始記錄」後會彈出分頁選擇對話框
               </div>
               <div style={{ fontSize: '12px', color: '#1565c0' }}>
-                請選擇要錄製的 Google Meet 會議或 YouTube 影片分頁，並勾選「分享音訊」
+                請選擇要錄製的分頁（會議、影片、音樂、直播等任何有音訊的網頁），並勾選「分享音訊」
+              </div>
+            </div>
+          )}
+
+          {/* Advertisement Banner */}
+          {!isRecording && (
+            <div style={{
+              padding: '15px 20px',
+              background: 'white',
+              borderBottom: '1px solid #e0e0e0'
+            }}>
+              <div style={{
+                background: '#f8f9fa',
+                padding: '12px',
+                borderRadius: '8px',
+                border: '1px solid #e0e0e0',
+                textAlign: 'center'
+              }}>
+                <div style={{
+                  fontSize: '9px',
+                  color: '#999',
+                  marginBottom: '8px',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px'
+                }}>
+                  廣告 · Advertisement
+                </div>
+                {/*
+                  AdSense 廣告代碼放這裡
+                  推薦尺寸：300x250 (中矩形) 或 728x90 (橫幅)
+
+                  範例：
+                  <ins className="adsbygoogle"
+                       style={{ display: 'block' }}
+                       data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+                       data-ad-slot="XXXXXXXXXX"
+                       data-ad-format="auto"
+                       data-full-width-responsive="true"></ins>
+                */}
+                <div id="ad-banner" style={{
+                  minHeight: '100px',
+                  background: 'white',
+                  border: '1px dashed #ddd',
+                  borderRadius: '4px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#999',
+                  fontSize: '12px'
+                }}>
+                  廣告位置 (300x250)
+                </div>
               </div>
             </div>
           )}

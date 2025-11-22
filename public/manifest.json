@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Record2Docs",
   "version": "1.0.0",
-  "description": "將 Google Meet 會議和 YouTube 影片轉換為繁體中文逐字稿並儲存至 Notion",
+  "description": "將網頁音訊（會議、影片、音樂、直播等）即時轉錄為繁體中文逐字稿並儲存至 Notion",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

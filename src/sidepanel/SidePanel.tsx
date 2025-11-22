@@ -1182,7 +1182,9 @@ const SidePanel: React.FC = () => {
                 padding: '40px 20px',
                 color: '#999'
               }}>
-                <div style={{ fontSize: '48px', marginBottom: '15px' }}>🎤</div>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '15px' }}>
+                  <Mic size={48} strokeWidth={1.5} />
+                </div>
                 <p style={{ fontSize: '14px', margin: 0 }}>
                   {isRecording ? '正在錄製音訊...' : '點擊「開始記錄」開始會議記錄'}
                 </p>

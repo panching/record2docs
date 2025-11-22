@@ -22,59 +22,18 @@ async function generateIcons() {
 
   for (const { size, name } of sizes) {
     try {
-      // 讀取圖片並確保有 alpha 通道
-      const image = sharp(iconBuffer);
-      const metadata = await image.metadata();
-
-      // 如果原圖沒有 alpha 通道，需要特殊處理
-      let processedImage = image;
-
-      if (!metadata.hasAlpha) {
-        console.log(`  原圖沒有透明通道，將白色背景轉為透明...`);
-        // 將白色背景轉為透明（使用 removeAlpha 的反向操作）
-        // 這裡我們創建一個遮罩，將白色和淺色部分變透明
-        processedImage = image
-          .ensureAlpha()
-          .raw()
-          .toBuffer({ resolveWithObject: true })
-          .then(({ data, info }) => {
-            // 手動處理像素，將白色背景變透明
-            for (let i = 0; i < data.length; i += 4) {
-              const r = data[i];
-              const g = data[i + 1];
-              const b = data[i + 2];
-
-              // 如果是白色或接近白色（RGB 都大於 240），設為透明
-              if (r > 240 && g > 240 && b > 240) {
-                data[i + 3] = 0; // alpha = 0 (完全透明)
-              } else {
-                data[i + 3] = 255; // alpha = 255 (不透明)
-              }
-            }
-
-            return sharp(data, {
-              raw: {
-                width: info.width,
-                height: info.height,
-                channels: 4
-              }
-            });
-          });
-
-        processedImage = await processedImage;
-      }
-
-      await processedImage
+      // 直接縮放原圖，保持原始樣子，不做任何處理
+      await sharp(iconBuffer)
         .resize(size, size, {
-          fit: 'contain',
-          background: { r: 0, g: 0, b: 0, alpha: 0 } // 透明背景
+          fit: 'cover',  // 使用 cover 填滿整個尺寸
+          position: 'center'
         })
         .png()
         .toFile(join(__dirname, 'public/icons', name));
 
-      console.log(`  ✓ Generated ${name} (${size}x${size})`);
+      console.log(`✓ Generated ${name} (${size}x${size})`);
     } catch (error) {
-      console.error(`  ✗ Failed to generate ${name}:`, error.message);
+      console.error(`✗ Failed to generate ${name}:`, error.message);
     }
   }
 

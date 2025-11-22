@@ -4,11 +4,18 @@
 
 ## 功能特點
 
-- ✅ Google Meet 會議即時轉錄
-- ✅ YouTube 影片音訊轉錄
-- ✅ 繁體中文輸出
-- ✅ 自動生成會議重點摘要
-- ✅ 一鍵儲存至 Notion
+### 核心功能
+- ✅ **即時錄製與轉錄**：Google Meet 會議即時錄製，每 1 分鐘自動分段轉錄
+- ✅ **YouTube 支援**：YouTube 影片音訊轉錄
+- ✅ **繁體中文輸出**：自動轉換為台灣繁體中文
+- ✅ **智慧摘要**：自動生成會議大綱、關鍵重點、行動項目
+- ✅ **Notion 整合**：一鍵儲存至 Notion 資料庫
+
+### 進階功能
+- ✅ **Slack 整合**：支援將轉錄結果發送到 Slack 頻道（Webhook / Bot Token）
+- ✅ **多語言翻譯**：支援英文、繁中、日文、韓文互相翻譯
+- ✅ **雙語模式**：同時顯示原文和翻譯
+- ✅ **成本估算**：即時顯示 API 使用成本
 
 ## 安裝方式
 
@@ -37,31 +44,53 @@ npm run build
 
 ### 初次設定
 
-1. 點擊擴充功能圖示，選擇「設定」
-2. 輸入 OpenAI API Key
+#### 必要設定
+
+1. 點擊擴充功能圖示，切換到「⚙️ 設定」分頁
+2. **OpenAI API Key**（必填）
    - 前往 [platform.openai.com/api-keys](https://platform.openai.com/api-keys) 建立
-3. 輸入 Notion API Key
+   - 用於 Whisper 轉錄和 GPT 摘要生成
+3. 點擊「💾 儲存 API Key」
+
+#### 選填設定
+
+4. **Notion 整合**
    - 前往 [notion.so/my-integrations](https://www.notion.so/my-integrations) 建立 Integration
-4. （選填）輸入 Notion Database ID
-5. 點擊「儲存設定」
+   - 輸入 Notion API Key 和 Database ID
+   - 點擊「🔄 重新載入資料庫」選擇目標資料庫
+
+5. **Slack 整合**
+   - **Webhook 方式**：輸入 Slack Webhook URL
+   - **Bot Token 方式**：輸入 Bot Token 和頻道 ID
+   - 點擊「🧪 測試連接」驗證設定
+
+6. **翻譯設定**
+   - 啟用翻譯功能
+   - 選擇原始語言和目標語言
+   - 可選擇雙語模式（同時顯示原文和翻譯）
 
 ### Google Meet 會議記錄
 
 1. 進入 Google Meet 會議頁面
 2. 點擊瀏覽器右上角的擴充功能圖示
 3. 側邊欄會自動開啟
-4. 點擊「開始記錄」開始錄製
-5. 即時逐字稿會顯示在側邊欄中
-6. 會議結束後點擊「儲存至 Notion」
-7. 完成！逐字稿和摘要已儲存至 Notion
+4. 點擊「🎙️ 開始記錄」開始錄製
+5. **即時轉錄**：音訊每 1 分鐘自動分段並轉錄，即時顯示在側邊欄
+6. 可使用 ⏸️ 暫停 / ▶️ 繼續 / ⏹️ 停止 控制錄製
+7. 會議結束後點擊「📝 生成完整摘要」
+8. 查看摘要後可選擇：
+   - 「💾 儲存至 Notion」：儲存到 Notion 資料庫
+   - 「💬 發送至 Slack」：發送到 Slack 頻道
+9. 完成！
 
 ### YouTube 影片轉錄
 
-1. 點擊擴充功能圖示
-2. 在彈出視窗中輸入 YouTube 影片連結
-3. 點擊「開始轉錄」
-4. 等待轉錄完成
-5. 完成！逐字稿和摘要已自動儲存至 Notion
+1. 開啟 YouTube 影片頁面
+2. 點擊擴充功能圖示開啟側邊欄
+3. 點擊「🎙️ 開始記錄」
+4. 選擇「目前的分頁」並勾選「分享音訊」
+5. 即時轉錄會自動顯示
+6. 播放完畢後生成摘要並儲存
 
 ## 開發說明
 
@@ -105,49 +134,78 @@ npm run build
 
 ## 技術棧
 
-- **框架**: React + TypeScript
-- **建置工具**: Vite
+- **框架**: React 18 + TypeScript 5
+- **建置工具**: Vite 5
+- **UI 元件**:
+  - lucide-react (圖示庫)
+  - 自訂響應式設計
 - **API 整合**:
   - OpenAI Whisper API (語音轉文字)
-  - OpenAI GPT API (摘要生成)
+  - OpenAI GPT-4 API (摘要生成、翻譯)
   - Notion API (建立頁面)
-  - YouTube Data API (影片資訊)
+  - Slack API (Webhook / Bot Token)
+- **音訊處理**:
+  - MediaRecorder API
+  - TabCapture API
+  - WebM 格式自動分段
+- **狀態管理**: Zustand
+- **繁簡轉換**: OpenCC.js
 - **Chrome Extension**: Manifest V3
 
 ## 費用說明
 
 ### OpenAI API
-- Whisper API: $0.006 / 分鐘
-- GPT-4 摘要: 約 $0.03 / 1K tokens
+- **Whisper API**: $0.006 / 分鐘
+- **GPT-4 摘要**: 約 $0.03 / 1K tokens
+- **翻譯** (如啟用): 額外 $0.02-0.05 / 1K tokens
 
-範例：一小時會議約 $0.36 - $0.50 USD
+**範例成本**：
+- 30 分鐘會議（無翻譯）：約 $0.20 - $0.30 USD
+- 1 小時會議（含翻譯）：約 $0.50 - $0.80 USD
 
-### Notion API
-- 免費使用
+擴充功能會即時顯示預估成本。
 
-## 目前開發進度
+### 其他 API
+- **Notion API**: 免費使用
+- **Slack API**: 免費使用
 
-✅ **Phase 1: 基礎架構** (已完成)
-- [x] 專案初始化
-- [x] Chrome Extension 基本架構
+## 開發進度
+
+✅ **已完成功能**
+
+- [x] Chrome Extension 基礎架構 (Manifest V3)
 - [x] React + TypeScript + Vite 配置
-- [x] Manifest V3 配置
-- [x] 基礎 UI 頁面（Popup, Options, SidePanel）
-
-⏳ **Phase 2: 設定頁面與本地儲存** (進行中)
-- [ ] chrome.storage API 封裝
-- [ ] Zustand 狀態管理
-- [ ] API Key 驗證
-- [ ] Notion Database 選擇
-
-🔜 **Phase 3-8: 功能開發** (規劃中)
-- 詳見 `DEVELOPMENT_TASKS.md`
+- [x] 即時音訊錄製與自動分段 (1 分鐘 / 段)
+- [x] OpenAI Whisper API 整合與即時轉錄
+- [x] GPT-4 摘要生成 (大綱、重點、行動項目)
+- [x] Notion API 整合
+- [x] Slack 整合 (Webhook + Bot Token)
+- [x] 多語言翻譯 (en, zh-TW, ja, ko)
+- [x] 雙語模式
+- [x] 繁簡轉換 (OpenCC)
+- [x] chrome.storage 本地儲存
+- [x] API Key 驗證與管理
+- [x] UI/UX 優化 (lucide-react 圖示)
+- [x] 成本估算顯示
 
 ## 注意事項
 
-1. **圖示**: 目前使用 placeholder 圖示，可以自行替換 `public/icons/` 下的圖示檔案
-2. **API Keys**: 請妥善保管您的 API Keys，不要分享給他人
-3. **隱私**: 所有音訊處理都透過 OpenAI API，不會儲存在本機或其他伺服器
+1. **API Keys 安全**
+   - 請妥善保管您的 API Keys，不要分享給他人
+   - API Keys 儲存在本機 chrome.storage 中，不會上傳到任何伺服器
+
+2. **隱私保護**
+   - 音訊錄製僅在分頁中進行，不會儲存到磁碟
+   - 轉錄透過 OpenAI API 處理，處理完即刪除
+   - 不會在本機或其他伺服器儲存音訊檔案
+
+3. **分頁音訊分享**
+   - 錄製時務必勾選「分享音訊」選項
+   - 選擇正確的 Google Meet 或 YouTube 分頁
+
+4. **圖示自訂**
+   - 使用 `generate-icons.js` 從 `favicon.ico` 生成圖示
+   - 執行 `node generate-icons.js` 重新生成
 
 ## 授權
 
@@ -157,7 +215,17 @@ MIT License
 
 如有問題或建議，歡迎開 Issue 討論。
 
+## 更新日誌
+
+### v1.0.0 (2025-01-22)
+- ✨ 首次發布
+- ✅ 即時錄製與每分鐘自動轉錄
+- ✅ Slack 整合 (Webhook + Bot Token)
+- ✅ 多語言翻譯與雙語模式
+- ✅ Notion 資料庫整合
+- ✅ UI/UX 優化 (lucide-react 圖示)
+
 ---
 
 **版本**: v1.0.0
-**最後更新**: 2025-01-14
+**最後更新**: 2025-01-22

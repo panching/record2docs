@@ -7,8 +7,8 @@ import { dirname, join } from 'path';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// 使用 icon.png 作為源圖示
-const iconPath = join(__dirname, 'icon.png');
+// 使用 SVG 作為源圖示
+const iconPath = join(__dirname, 'public/icons/icon.svg');
 const iconBuffer = readFileSync(iconPath);
 
 const sizes = [
@@ -18,7 +18,7 @@ const sizes = [
 ];
 
 async function generateIcons() {
-  console.log('從 icon.png 生成擴充功能圖示...\n');
+  console.log('從 SVG 生成擴充功能圖示...\n');
 
   for (const { size, name } of sizes) {
     try {
